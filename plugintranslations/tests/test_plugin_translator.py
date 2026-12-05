@@ -17,7 +17,6 @@ from plugintranslations.consts import (
     INPUT_TARGET_LANGUAGES,
     INPUT_INCLUDE_EMPTY_TRANSLATION,
     INPUT_USE_CORE_TRANSLATIONS,
-    INPUT_GENERATE_SOURCE_LANGUAGE_TRANSLATIONS,
     INPUT_DEBUG,
     TRANSLATIONS_FILES_PATH,
 )
@@ -36,7 +35,6 @@ class TestPluginTranslator():
         os.environ[INPUT_TARGET_LANGUAGES] = f'{EN_US},{ES_ES},{DE_DE}'
         os.environ[INPUT_INCLUDE_EMPTY_TRANSLATION] = 'False'
         os.environ[INPUT_USE_CORE_TRANSLATIONS] = 'False'
-        os.environ[INPUT_GENERATE_SOURCE_LANGUAGE_TRANSLATIONS] = 'False'
         os.environ[INPUT_DEBUG] = 'True'
 
     @pytest.fixture(autouse=True)

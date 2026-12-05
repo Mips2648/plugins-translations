@@ -18,7 +18,7 @@ inputs:
     required: false
     default: ''
   include_empty_translation:
-    description: 'Include prompts without translation language files. Default: true'
+    description: 'Include detected texts without a translation in target language JSON files with an empty value; omit these entries when false. Default: true'
     type: boolean
     required: false
     default: true
@@ -27,11 +27,6 @@ inputs:
     type: boolean
     required: false
     default: true
-  generate_source_language_translations:
-    description: 'The translation file corresponding to the source language will be generated (which is useless). Default: false'
-    type: boolean
-    required: false
-    default: false
   debug:
     description: 'Set log level to debug. Default: false'
     type: boolean
@@ -69,7 +64,6 @@ runs:
         deepl_api_key: ${{ inputs.deepl_api_key }}
         include_empty_translation: ${{ inputs.include_empty_translation }}
         use_core_translations: ${{ inputs.use_core_translations }}
-        generate_source_language_translations: ${{ inputs.generate_source_language_translations }}
         debug: ${{ inputs.debug }}
       run: |
         export PYTHONPATH=$PYTHONPATH:${{ github.action_path }}

@@ -21,7 +21,6 @@ from .consts import (
     FR_FR,
     INPUT_DEBUG,
     INPUT_DEEPL_API_KEY,
-    INPUT_GENERATE_SOURCE_LANGUAGE_TRANSLATIONS,
     INPUT_INCLUDE_EMPTY_TRANSLATION,
     FILE_EXTS,
     INPUT_SOURCE_LANGUAGE,
@@ -49,7 +48,6 @@ class PluginTranslator():
         self.__target_languages: list[str] = []
         self.__include_empty_translation: bool = False
         self.__use_core_translations: bool = True
-        self.__generate_source_language_translations: bool = False
 
         self.__logger = logging.getLogger(__name__)
         logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
@@ -114,7 +112,6 @@ class PluginTranslator():
             self.__use_core_translations = False
         else:
             self.__use_core_translations = self._get_boolean_input(INPUT_USE_CORE_TRANSLATIONS)
-        self.__generate_source_language_translations = self._get_boolean_input(INPUT_GENERATE_SOURCE_LANGUAGE_TRANSLATIONS)
         debug = self._get_boolean_input(INPUT_DEBUG)
         if debug:
             self.__logger.setLevel(logging.DEBUG)
@@ -124,7 +121,6 @@ class PluginTranslator():
         self.__logger.info(f"target languages: {self.__target_languages}")
         self.__logger.info(f"include empty translation: {self.__include_empty_translation}")
         self.__logger.info(f"use core translations: {self.__use_core_translations}")
-        self.__logger.info(f"generate source language translations: {self.__generate_source_language_translations}")
         self.__logger.info(f"debug: {debug}")
         self.__logger.info(f"deepl api key present: {self.__deepl_api_key is not None}")
         self.__logger.info("=====================================================")
@@ -387,7 +383,7 @@ class PluginTranslator():
         translation_path.mkdir(parents=True, exist_ok=True)
 
         for target_language in self.__target_languages:
-            if target_language == self.__source_language and not self.__generate_source_language_translations:
+            if target_language == self.__source_language:
                 continue
 
             translation_file = translation_path/f"{target_language}.json"

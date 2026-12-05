@@ -13,12 +13,12 @@ This workflow will:
 - build a list of existing translations based on existing json translation files (i18n) that exist in your plugin, if any;
 - enrich this list with existing translation in jeedom Core (in order to get a good base);
 - parse your source files (`.html`, `.php`, `.json` and `.js`) located in sub-directories `core`, `desktop`, `mobile` and `plugin_info` (and sub-directories of these of course);
-- translate all texts found with the help of previous existing translations found (from plugin & Jeedom core);
+- reuse existing translations from the plugin and Jeedom Core when available;
 - optional: call [deepl api](https://www.deepl.com) to translate automatically remaining texts. Please create a free account on <https://www.deepl.com> for this, it's free for 500.000 chars by month which should be more than enough for 50 new plugins or more by month;
 - generate new translations files (i18n) for selected target languages;
 - adapt info.json file with list of target languages if needed;
-- Automatically create a branch called `translations` and push changes on it (or adapt files if branch exists already);
-- create a pull request that you need to approve to commit the changes on the base branch (from where the workflow ran). So you can run it without risk, workflow will not changes anything without your final review!
+- create or update a branch called `translations` with changes to `core/i18n/*.json` and `plugin_info/info.json`;
+- create or update a pull request for those changes. If neither path has changes, no pull request is created. Review and merge the pull request to apply the translations to the base branch.
 
 > Tip
 >
@@ -60,7 +60,7 @@ jobs:
 
 Save it and commit in your beta branch.
 
-It will immediately run and generate translations file for your plugin for following language: de_DE, en_US & es_ES, push changes, if any, in a new branch `translations` of your repository and create a pull request that you can review and eventually validate. It couldn't be easier ;-)
+It will immediately run and generate translation files for `de_DE`, `en_US` and `es_ES`. If it produces changes in the tracked translation files or `plugin_info/info.json`, it pushes them to the `translations` branch and creates or updates a pull request for your review. If there are no changes, no pull request is created.
 
 ## Optional input parameters
 
@@ -94,9 +94,8 @@ All inputs are **optional**. If not set, defaults values will be used.
 | `source_language`                       | Source language for translations, must be one of the following value: `fr_FR`, `en_US`, `es_ES`, `de_DE`, `it_IT`, `pt_PT` *(incompatible with use_core_translations)*                 | `string`  | `fr_FR`             |
 | `target_languages`                      | Target languages for translations, must be a list of comma separated languages without spaces (allowed languages are: `fr_FR`, `en_US`, `es_ES`, `de_DE`, `it_IT`, `pt_PT`)            | `string`  | `en_US,es_ES,de_DE` |
 | `deepl_api_key`                         | [deepl API KEY](https://www.deepl.com) for automatic translation; If provided, missing translations will be automatically translated using deepl API. Please create a free account on  | `string`  | ''                  |
-| `include_empty_translation`             | Include prompts without translation language files                                                                                                                                     | `boolean` | `true`              |
+| `include_empty_translation`             | Include detected texts without a translation in the target language JSON files, with an empty value. If `false`, these entries are omitted.                                          | `boolean` | `true`              |
 | `use_core_translations`                 | Tool will use translations from Jeedom core for missing plugin translations (before calling deepl api if available) *(only if source_language is fr_FR)*                               | `boolean` | `true`              |
-| `generate_source_language_translations` | The translation file corresponding to the source language will be generated (which is useless)                                                                                         | `boolean` | `false`             |
 | `debug`                                 | Set log level to debug                                                                                                                                                                 | `boolean` | `false`             |
 
 ### source_language
@@ -105,7 +104,7 @@ Currently not compatible with core translations but should be ok regarding exist
 
 ### deepl_api_key
 
-If provided, all your prompts will be translated!
+When provided, DeepL is used to translate missing target-language entries for detected texts that do not already have a translation from the plugin or Jeedom Core. This does not guarantee every text will be translated. It will also translate the `description` field in `plugin_info/info.json`, if it contains a description for the source language; existing non-empty target-language descriptions are kept.
 
 > Warning
 >
@@ -130,17 +129,14 @@ Example:
 This is preferable to have this params deactivated but if you want to be able to manually translate, then you need this.
 This param is useless if you provide a valid *deepl API key* because all your translations will be completed (unless you reach the limit)
 
+When enabled, detected texts without a translation are written to the target language JSON files with an empty value, so they can be translated manually later. When disabled, those entries are omitted.
+DeepL may fill missing translations when a valid API key is provided, but any texts it does not translate remain empty when this option is enabled.
+
 ### use_core_translations
 
 It is relevant to use core translations by default for coherence in user interface but if you don't trust or don't like them, you can deactivate this feature.
 
 If you select a *source_language* different than `fr_FR`, this setting will be forced to false.
-
-### generate_source_language_translations
-
-Why would you use this feature? It is completely useless :-)
-
-If set to `true`, the file `fr_FR.json`, e.g., will be generated if source language is `fr_FR` but it is useless because the translation always equals the key.
 
 ### debug
 
