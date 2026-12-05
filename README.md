@@ -96,7 +96,6 @@ All inputs are **optional**. If not set, defaults values will be used.
 | `deepl_api_key`                         | [deepl API KEY](https://www.deepl.com) for automatic translation; If provided, missing translations will be automatically translated using deepl API. Please create a free account on  | `string`  | ''                  |
 | `include_empty_translation`             | Include detected texts without a translation in the target language JSON files, with an empty value. If `false`, these entries are omitted.                                          | `boolean` | `true`              |
 | `use_core_translations`                 | Tool will use translations from Jeedom core for missing plugin translations (before calling deepl api if available) *(only if source_language is fr_FR)*                               | `boolean` | `true`              |
-| `generate_source_language_translations` | The translation file corresponding to the source language will be generated (which is useless)                                                                                         | `boolean` | `false`             |
 | `debug`                                 | Set log level to debug                                                                                                                                                                 | `boolean` | `false`             |
 
 ### source_language
@@ -138,12 +137,6 @@ DeepL may fill missing translations when a valid API key is provided, but any te
 It is relevant to use core translations by default for coherence in user interface but if you don't trust or don't like them, you can deactivate this feature.
 
 If you select a *source_language* different than `fr_FR`, this setting will be forced to false.
-
-### generate_source_language_translations
-
-Why would you use this feature? It is completely useless :-)
-
-If set to `true`, the file `fr_FR.json`, e.g., will be generated if source language is `fr_FR` but it is useless because the translation always equals the key.
 
 ### debug
 
