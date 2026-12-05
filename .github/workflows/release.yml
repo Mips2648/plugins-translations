@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview the release without committing or creating a tag
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Increment version, update README, and create tag
+        shell: bash
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+
+          version_file="plugintranslations/version.py"
+          current_version="$(sed -nE 's/^VERSION = "([0-9]+)"$/\1/p' "$version_file")"
+          if [[ -z "$current_version" ]]; then
+            echo "Could not read the major version from $version_file" >&2
+            exit 1
+          fi
+
+          next_version=$((current_version + 1))
+          tag="v${next_version}"
+
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null 2>&1; then
+            echo "Tag ${tag} already exists" >&2
+            exit 1
+          fi
+
+          if ! grep -qE 'Mips2648/plugins-translations@v[0-9]+' README.md; then
+            echo "No action version references found in README.md" >&2
+            exit 1
+          fi
+
+          sed -i -E "s|(Mips2648/plugins-translations@)v[0-9]+|\1v${next_version}|g" README.md
+          sed -i -E "s/^VERSION = \"[0-9]+\"$/VERSION = \"${next_version}\"/" "$version_file"
+
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "Dry run: release ${tag} would update these files; no commit or tag will be created."
+            git diff -- README.md "$version_file"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md "$version_file"
+          git commit -m "chore: release ${tag}"
+          git tag -a "$tag" -m "Release ${tag}"
+          git push --atomic origin HEAD:main "refs/tags/${tag}:refs/tags/${tag}"
