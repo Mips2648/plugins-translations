@@ -57,8 +57,18 @@ jobs:
           sed -i -E "s/^VERSION = \"[0-9]+\"$/VERSION = \"${next_version}\"/" "$version_file"
 
           if [[ "$DRY_RUN" == "true" ]]; then
-            echo "Dry run: release ${tag} would update these files; no commit or tag will be created."
-            git diff -- README.md "$version_file"
+            echo "Dry run: release ${tag} is prepared. See the run summary for the formatted changes."
+            {
+              echo "## Dry run: ${tag}"
+              echo
+              echo "Version: ${current_version} -> ${next_version}. No commit, push, or tag was created."
+              echo
+              echo "### Proposed changes"
+              echo
+              echo '```diff'
+              git --no-pager diff --no-color -- README.md "$version_file"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
