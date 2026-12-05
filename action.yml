@@ -18,7 +18,7 @@ inputs:
     required: false
     default: ''
   include_empty_translation:
-    description: 'Include prompts without translation language files. Default: true'
+    description: 'Include detected texts without a translation in target language JSON files with an empty value; omit these entries when false. Default: true'
     type: boolean
     required: false
     default: true

@@ -94,7 +94,7 @@ All inputs are **optional**. If not set, defaults values will be used.
 | `source_language`                       | Source language for translations, must be one of the following value: `fr_FR`, `en_US`, `es_ES`, `de_DE`, `it_IT`, `pt_PT` *(incompatible with use_core_translations)*                 | `string`  | `fr_FR`             |
 | `target_languages`                      | Target languages for translations, must be a list of comma separated languages without spaces (allowed languages are: `fr_FR`, `en_US`, `es_ES`, `de_DE`, `it_IT`, `pt_PT`)            | `string`  | `en_US,es_ES,de_DE` |
 | `deepl_api_key`                         | [deepl API KEY](https://www.deepl.com) for automatic translation; If provided, missing translations will be automatically translated using deepl API. Please create a free account on  | `string`  | ''                  |
-| `include_empty_translation`             | Include prompts without translation language files                                                                                                                                     | `boolean` | `true`              |
+| `include_empty_translation`             | Include detected texts without a translation in the target language JSON files, with an empty value. If `false`, these entries are omitted.                                          | `boolean` | `true`              |
 | `use_core_translations`                 | Tool will use translations from Jeedom core for missing plugin translations (before calling deepl api if available) *(only if source_language is fr_FR)*                               | `boolean` | `true`              |
 | `generate_source_language_translations` | The translation file corresponding to the source language will be generated (which is useless)                                                                                         | `boolean` | `false`             |
 | `debug`                                 | Set log level to debug                                                                                                                                                                 | `boolean` | `false`             |
@@ -129,6 +129,9 @@ Example:
 
 This is preferable to have this params deactivated but if you want to be able to manually translate, then you need this.
 This param is useless if you provide a valid *deepl API key* because all your translations will be completed (unless you reach the limit)
+
+When enabled, detected texts without a translation are written to the target language JSON files with an empty value, so they can be translated manually later. When disabled, those entries are omitted.
+DeepL may fill missing translations when a valid API key is provided, but any texts it does not translate remain empty when this option is enabled.
 
 ### use_core_translations
 
