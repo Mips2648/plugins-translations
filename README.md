@@ -12,7 +12,7 @@ This workflow will:
 
 - build a list of existing translations based on existing json translation files (i18n) that exist in your plugin, if any;
 - enrich this list with existing translation in jeedom Core (in order to get a good base);
-- parse your source files (`.php`, `.json` and `.js`) located in sub-directories `core`, `desktop` and `plugin_info` (and sub-directories of these of course);
+- parse your source files (`.html`, `.php`, `.json` and `.js`) located in sub-directories `core`, `desktop`, `mobile` and `plugin_info` (and sub-directories of these of course);
 - translate all texts found with the help of previous existing translations found (from plugin & Jeedom core);
 - optional: call [deepl api](https://www.deepl.com) to translate automatically remaining texts. Please create a free account on <https://www.deepl.com> for this, it's free for 500.000 chars by month which should be more than enough for 50 new plugins or more by month;
 - generate new translations files (i18n) for selected target languages;
