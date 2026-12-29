@@ -32,6 +32,11 @@ inputs:
     type: boolean
     required: false
     default: false
+  project_type:
+    description: 'Type of the repository: "plugin" (a Jeedom plugin: scans core, desktop, mobile and plugin_info, writes core/i18n and info.json) or "library" (a PHP library used by plugins: scans src, writes i18n, keys relative to the repository root, no info.json). Default: "plugin"'
+    type: string
+    required: false
+    default: 'plugin'
 
 runs:
   using: "composite"
@@ -65,9 +70,22 @@ runs:
         include_empty_translation: ${{ inputs.include_empty_translation }}
         use_core_translations: ${{ inputs.use_core_translations }}
         debug: ${{ inputs.debug }}
+        project_type: ${{ inputs.project_type }}
       run: |
         export PYTHONPATH=$PYTHONPATH:${{ github.action_path }}
         python -m plugintranslations
+
+    - name: "Select files to commit..."
+      id: paths
+      shell: bash
+      env:
+        project_type: ${{ inputs.project_type }}
+      run: |
+        if [ "$project_type" = "library" ]; then
+          printf 'add_paths<<EOF\ni18n/*.json\nEOF\n' >> "$GITHUB_OUTPUT"
+        else
+          printf 'add_paths<<EOF\ncore/i18n/*.json\nplugin_info/info.json\nEOF\n' >> "$GITHUB_OUTPUT"
+        fi
 
     - name: "Create Pull Request to plugin..."
       uses: peter-evans/create-pull-request@v8
@@ -75,9 +93,7 @@ runs:
         path: 'plugin'
         branch: translations
         delete-branch: true
-        add-paths: |
-          core/i18n/*.json
-          plugin_info/info.json
+        add-paths: ${{ steps.paths.outputs.add_paths }}
         title: "Update translations"
         assignees: ${{ github.repository_owner }}
         body: "Automated translations done by [Mips2648/plugins-translations workflow](https://github.com/Mips2648/plugins-translations)"

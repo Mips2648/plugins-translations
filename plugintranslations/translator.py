@@ -22,16 +22,22 @@ from .consts import (
     INPUT_DEBUG,
     INPUT_DEEPL_API_KEY,
     INPUT_INCLUDE_EMPTY_TRANSLATION,
+    INPUT_PROJECT_TYPE,
     FILE_EXTS,
     INPUT_SOURCE_LANGUAGE,
     INPUT_TARGET_LANGUAGES,
     INPUT_USE_CORE_TRANSLATIONS,
     LANGUAGES_TO_DEEPL,
     LANGUAGES_TO_DEEPL_GLOSSARY,
+    LIBRARY_DIRS,
+    LIBRARY_TRANSLATIONS_FILES_PATH,
     LOG_FORMAT,
     PLUGIN_DIRS,
     PLUGIN_INFO_JSON,
     PLUGIN_ROOT,
+    PROJECT_TYPE_LIBRARY,
+    PROJECT_TYPE_PLUGIN,
+    PROJECT_TYPES,
     TRANSLATIONS_FILES_PATH
 )
 from .translations import Translations
@@ -48,6 +54,7 @@ class PluginTranslator():
         self.__target_languages: list[str] = []
         self.__include_empty_translation: bool = False
         self.__use_core_translations: bool = True
+        self.__project_type: str = PROJECT_TYPE_PLUGIN
 
         self.__logger = logging.getLogger(__name__)
         logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
@@ -63,7 +70,10 @@ class PluginTranslator():
         self.__info_json_content: dict | None = None
 
         self.__get_inputs()
-        self.__read_info_json()
+        if self.is_library:
+            self.__info_json_content = None
+        else:
+            self.__read_info_json()
 
         self.__glossary: MultilingualGlossaryInfo | None = None
 
@@ -87,6 +97,27 @@ class PluginTranslator():
     def plugin_id(self) -> str:
         return self.__info_json_content['id'] if self.__info_json_content is not None else 'unknown'
 
+    @property
+    def is_library(self) -> bool:
+        return self.__project_type == PROJECT_TYPE_LIBRARY
+
+    @property
+    def source_dirs(self) -> list[str]:
+        return LIBRARY_DIRS if self.is_library else PLUGIN_DIRS
+
+    @property
+    def translations_path(self) -> Path:
+        return self.__plugin_root/(LIBRARY_TRANSLATIONS_FILES_PATH if self.is_library else TRANSLATIONS_FILES_PATH)
+
+    def get_translation_key(self, relative_file_path: Path) -> str:
+        """
+        Key of a file in the translations files: what the code passes to __() (e.g. __FILE__), relative to its root.
+        Jeedom resolves the files of a plugin from 'plugins/<id>/'; a library resolves its own files from its root.
+        """
+        if self.is_library:
+            return relative_file_path.as_posix()
+        return (f"plugins/{self.plugin_id}"/relative_file_path).as_posix()
+
     def start(self):
         self.get_plugin_translations()
 
@@ -103,6 +134,9 @@ class PluginTranslator():
         self.__write_info_json()
 
     def __get_inputs(self):
+        project_type = self._get_input(INPUT_PROJECT_TYPE)
+        if project_type is not None:
+            self.__project_type = self._get_input_in_list(INPUT_PROJECT_TYPE, PROJECT_TYPES)
 
         self.__source_language = self._get_input_in_list(INPUT_SOURCE_LANGUAGE, ALL_LANGUAGES)
         self.__target_languages = self._get_list_input(INPUT_TARGET_LANGUAGES, ALL_LANGUAGES)
@@ -117,6 +151,7 @@ class PluginTranslator():
             self.__logger.setLevel(logging.DEBUG)
 
         self.__logger.info("=== Run plugin translation with following options ===")
+        self.__logger.info(f"project type: {self.__project_type}")
         self.__logger.info(f"source language: {self.__source_language}")
         self.__logger.info(f"target languages: {self.__target_languages}")
         self.__logger.info(f"include empty translation: {self.__include_empty_translation}")
@@ -165,6 +200,8 @@ class PluginTranslator():
             raise RuntimeError(f"Invalid info.json file: {e}") from e
 
     def __write_info_json(self):
+        if self.is_library:
+            return
         if self.__info_json_content is None:
             self.__logger.warning("No info.json content to write, skipping...")
             return
@@ -217,7 +254,7 @@ class PluginTranslator():
 
     def find_prompts_in_all_files(self):
         self.__logger.info("Find prompts in all plugin files")
-        for dir in PLUGIN_DIRS:
+        for dir in self.source_dirs:
             plugin_dir = self.__plugin_root/dir
             if not plugin_dir.exists():
                 self.__logger.info(f"Directory {plugin_dir.as_posix()} not found, skipping...")
@@ -232,8 +269,7 @@ class PluginTranslator():
                     filename = Path(file)
                     if filename.suffix in FILE_EXTS:
                         absolute_file_path = root/filename
-                        jeedom_file_path = absolute_file_path.relative_to(self.__plugin_root)
-                        jeedom_file_path = (f"plugins/{self.plugin_id}"/jeedom_file_path).as_posix()
+                        jeedom_file_path = self.get_translation_key(absolute_file_path.relative_to(self.__plugin_root))
                         self.__logger.info(f"    {jeedom_file_path}...")
                         self.__files[jeedom_file_path] = SourceFile(absolute_file_path, self.__logger)
                         self.__files[jeedom_file_path].search_prompts()
@@ -353,7 +389,7 @@ class PluginTranslator():
 
     def get_plugin_translations(self):
         self.__logger.info("Read plugin translations file...")
-        self._get_translations_from_json_files(self.__plugin_root/TRANSLATIONS_FILES_PATH)
+        self._get_translations_from_json_files(self.translations_path)
 
     def get_core_translations(self):
         if not self.__core_root.exists():
@@ -379,7 +415,7 @@ class PluginTranslator():
     def write_plugin_translations(self):
         self.__logger.info("Write translations files...")
 
-        translation_path = self.__plugin_root/TRANSLATIONS_FILES_PATH
+        translation_path = self.translations_path
         translation_path.mkdir(parents=True, exist_ok=True)
 
         for target_language in self.__target_languages:

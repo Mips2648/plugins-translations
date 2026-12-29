@@ -97,6 +97,7 @@ All inputs are **optional**. If not set, defaults values will be used.
 | `include_empty_translation`             | Include detected texts without a translation in the target language JSON files, with an empty value. If `false`, these entries are omitted.                                          | `boolean` | `true`              |
 | `use_core_translations`                 | Tool will use translations from Jeedom core for missing plugin translations (before calling deepl api if available) *(only if source_language is fr_FR)*                               | `boolean` | `true`              |
 | `debug`                                 | Set log level to debug                                                                                                                                                                 | `boolean` | `false`             |
+| `project_type`                          | `plugin` for a Jeedom plugin, `library` for a PHP library used by plugins, see [project_type](#project_type)                                                                          | `string`  | `plugin`            |
 
 ### source_language
 
@@ -141,6 +142,28 @@ If you select a *source_language* different than `fr_FR`, this setting will be f
 ### debug
 
 Because issues happen.
+
+### project_type
+
+`plugin` (default): the repository is a Jeedom plugin. The action scans `core`, `desktop`, `mobile` and `plugin_info`, writes the translations in `core/i18n` with keys starting with `plugins/<plugin id>/`, as Jeedom expects, and updates `plugin_info/info.json`.
+
+`library`: the repository is a PHP library used by plugins, installed with Composer in their `vendor` folder. Jeedom only reads the translations of a plugin from its own `core/i18n` folder, so a library must ship its translations and look them up itself. With this value, the action:
+
+- scans the `src` folder;
+- writes the translations in `i18n/<language>.json` at the root of the repository;
+- uses keys relative to the root of the repository (e.g. `src/MyTrait.php`), so the library can find them from `__FILE__` wherever it is installed;
+- needs no `plugin_info/info.json`.
+
+The texts are detected the same way as in a plugin: `__('...', __FILE__)` and `{{...}}`. In the library, `__()` must then be a function of its own namespace that reads `i18n/<language>.json`, since the one of the Jeedom core only reads the translations of the plugin.
+
+Example:
+
+```YAML
+      - uses: Mips2648/plugins-translations@v5
+        with:
+          project_type: library
+          deepl_api_key: ${{ secrets.DEEPL_API_KEY }}
+```
 
 ## Glossaries
 
